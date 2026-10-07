@@ -8,3 +8,18 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+// Always queries as the anon role, even when the visitor is signed in.
+// RLS limits signed-in users to events/forms they created (admin isolation),
+// so public listings of events and registration forms must go through this client.
+export const publicSupabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    storageKey: 'sb-public-anon',
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  },
+});
+
+// Public listings give up after this long so a hung request shows an error instead of an endless skeleton.
+export const PUBLIC_FETCH_TIMEOUT_MS = 15_000;

@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Calendar, CalendarDays, MapPin, ArrowRight } from "lucide-react";
-import { supabase } from "../lib/supabase";
+import { publicSupabase, PUBLIC_FETCH_TIMEOUT_MS } from "../lib/supabase";
 import { type Database } from "../../../lekkside-admin/src/integrations/supabase/types";
 import { RegistrationModal } from "./RegistrationModal";
 import { Navbar } from "./Navbar";
+import { EventsLoadError } from "./EventsLoadError";
 import { format, startOfToday } from "date-fns";
 
 type Event = Database["public"]["Tables"]["events"]["Row"];
@@ -17,22 +18,29 @@ export function AllEvents() {
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     async function fetchEvents() {
       try {
-        setLoading(true);
-        let { data, error, count } = await supabase
+        const signal = AbortSignal.timeout(PUBLIC_FETCH_TIMEOUT_MS);
+        const upcomingRes = await publicSupabase
           .from("events")
           .select("*", { count: "exact" })
           .gte("date", startOfToday().toISOString())
-          .order("date", { ascending: true });
+          .order("date", { ascending: true })
+          .abortSignal(signal);
+        let data = upcomingRes.data;
+        let count = upcomingRes.count;
 
-        if (error || !data || data.length === 0) {
-          const fallbackRes = await supabase
+        if (upcomingRes.error || !data || data.length === 0) {
+          const fallbackRes = await publicSupabase
             .from("events")
             .select("*", { count: "exact" })
-            .order("date", { ascending: true });
+            .order("date", { ascending: true })
+            .abortSignal(signal);
+          if (fallbackRes.error) throw fallbackRes.error;
           data = fallbackRes.data || [];
           count = fallbackRes.count || data.length;
         }
@@ -41,13 +49,20 @@ export function AllEvents() {
         setTotalPages(Math.max(1, Math.ceil((count || 0) / EVENTS_PER_PAGE)));
       } catch (err: any) {
         console.error("Error fetching events:", err);
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
     }
 
     fetchEvents();
-  }, []);
+  }, [reloadKey]);
+
+  const retryFetchEvents = () => {
+    setLoading(true);
+    setLoadError(false);
+    setReloadKey((k) => k + 1);
+  };
 
   const handleRegister = (event: Event) => {
     setSelectedEvent(event);
@@ -88,6 +103,8 @@ export function AllEvents() {
               />
             ))}
           </div>
+        ) : loadError ? (
+          <EventsLoadError onRetry={retryFetchEvents} />
         ) : events.length === 0 ? (
           <div className="p-20 rounded-[3rem] text-center border border-slate-200 bg-white shadow-xl">
             <CalendarDays className="w-16 h-16 text-slate-300 mx-auto mb-6" />

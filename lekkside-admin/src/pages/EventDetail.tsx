@@ -40,6 +40,7 @@ import { FormsButton } from "@/components/forms/FormsButton";
 import { BroadcastDialog } from "@/components/broadcast/BroadcastDialog";
 import { CreateBoothDialog } from "@/components/booths/CreateBoothDialog";
 import { BoothCard } from "@/components/booths/BoothCard";
+import { EditEventDialog } from "@/components/events/EditEventDialog";
 import { useEvent, useDeleteEvent, useUpdateEvent } from "@/hooks/useEvents";
 import {
   useGuests,
@@ -454,6 +455,7 @@ export default function EventDetail() {
 
             <div className="flex items-center gap-2">
               <div className="flex flex-wrap gap-2">
+                <EditEventDialog event={event} />
                 <ImportDialog eventId={event.id} />
                 <ExportButton guests={guests || []} eventName={event.name} />
                 <div className="hidden sm:block">

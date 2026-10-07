@@ -7,7 +7,7 @@ import {
   ArrowRight,
   ChevronRight,
 } from "lucide-react";
-import { supabase } from "./lib/supabase";
+import { supabase, publicSupabase, PUBLIC_FETCH_TIMEOUT_MS } from "./lib/supabase";
 import { initializePresence } from "./hooks/usePresence";
 import { type Database } from "../../lekkside-admin/src/integrations/supabase/types";
 import { RegistrationModal } from "./components/RegistrationModal";
@@ -21,6 +21,7 @@ import { UniversityRegistrationPage } from "./pages/UniversityRegistrationPage";
 import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
 import { format, isAfter, isBefore, startOfToday } from "date-fns";
 import { AllEvents } from "./components/AllEvents";
+import { EventsLoadError } from "./components/EventsLoadError";
 import { AIAssistant } from "./components/AIAssistant";
 
 type Event = Database["public"]["Tables"]["events"]["Row"];
@@ -30,28 +31,36 @@ function Home() {
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isPortalAuthOpen, setIsPortalAuthOpen] = useState(false);
-
-
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     async function fetchEvents() {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await publicSupabase
           .from("events")
           .select("*")
-          .order("date", { ascending: true });
+          .order("date", { ascending: true })
+          .abortSignal(AbortSignal.timeout(PUBLIC_FETCH_TIMEOUT_MS));
 
         if (error) throw error;
         setEvents(data || []);
       } catch (err: any) {
         console.error("Error fetching events:", err);
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
     }
 
     fetchEvents();
-  }, []);
+  }, [reloadKey]);
+
+  const retryFetchEvents = () => {
+    setLoading(true);
+    setLoadError(false);
+    setReloadKey((k) => k + 1);
+  };
 
   const today = startOfToday();
   const futureEvents = events.filter(
@@ -165,6 +174,8 @@ function Home() {
               />
             ))}
           </div>
+        ) : loadError ? (
+          <EventsLoadError onRetry={retryFetchEvents} />
         ) : upcomingEvents.length === 0 ? (
           <div className="glass p-20 rounded-[3rem] text-center border border-slate-200 bg-white shadow-xl">
             <CalendarDays className="w-16 h-16 text-slate-300 mx-auto mb-6" />
@@ -266,6 +277,10 @@ function Home() {
                   className="h-[200px] rounded-[2rem] bg-white animate-pulse border border-slate-100 shadow-sm"
                 />
               ))}
+            </div>
+          ) : loadError ? (
+            <div className="p-20 text-center opacity-60 italic font-light text-slate-500">
+              Past events couldn't be loaded.
             </div>
           ) : pastEvents.length === 0 ? (
             <div className="p-20 text-center opacity-60 italic font-light text-slate-500">

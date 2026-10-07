@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, publicSupabase, PUBLIC_FETCH_TIMEOUT_MS } from '../lib/supabase';
 import { 
   X, 
   Loader2, 
@@ -70,6 +70,7 @@ export function RegistrationModal({ event, onClose }: RegistrationModalProps) {
   const [form, setForm] = useState<EventForm | null>(null);
   const [availableForms, setAvailableForms] = useState<EventForm[]>([]);
   const [loading, setLoading] = useState(true);
+  const [formLoadError, setFormLoadError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -369,7 +370,7 @@ export function RegistrationModal({ event, onClose }: RegistrationModalProps) {
   async function fetchAllEvents() {
     if (!event?.id) return;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await publicSupabase
         .from('events')
         .select('id, name')
         .order('date', { ascending: false });
@@ -384,14 +385,16 @@ export function RegistrationModal({ event, onClose }: RegistrationModalProps) {
   async function fetchForm() {
     if (!event) return;
     setLoading(true);
+    setFormLoadError(false);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await publicSupabase
         .from('event_forms')
         .select('*')
         .eq('event_id', event.id)
         .eq('is_active', true)
         .order('is_default', { ascending: false } as any)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .abortSignal(AbortSignal.timeout(PUBLIC_FETCH_TIMEOUT_MS));
 
       if (error) throw error;
       
@@ -414,6 +417,7 @@ export function RegistrationModal({ event, onClose }: RegistrationModalProps) {
       }
     } catch (err) {
       console.error('Error fetching form:', err);
+      setFormLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -1253,7 +1257,18 @@ export function RegistrationModal({ event, onClose }: RegistrationModalProps) {
                   </div>
 
                   {!form ? (
-                    availableForms.length === 0 ? (
+                    formLoadError ? (
+                      <div role="alert" className="py-20 text-center">
+                        <AlertCircle className="w-10 h-10 text-muted-foreground/50 mx-auto mb-4" />
+                        <p className="text-muted-foreground mb-6">We couldn't load the registration form. Check your connection and try again.</p>
+                        <button
+                          onClick={fetchForm}
+                          className="text-primary font-bold hover:underline"
+                        >
+                          Try again
+                        </button>
+                      </div>
+                    ) : availableForms.length === 0 ? (
                       <div className="py-20 text-center">
                         <p className="text-muted-foreground mb-6">Registration for this event is not yet available or has been closed.</p>
                         <button 
