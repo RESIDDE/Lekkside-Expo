@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /student-dashboard
+Disallow: /university-dashboard
+
+Sitemap: https://www.lekksideexpo.com/sitemap.xml

@@ -4,7 +4,7 @@ import { publicSupabase, PUBLIC_FETCH_TIMEOUT_MS } from "../lib/supabase";
 import { PortalAuthModal } from "../components/PortalAuthModal";
 import { DropShell, EventsDropBody, type DropView } from "./drop";
 import { ContactDropBody } from "./contact";
-import { COPY, eventDate, pad2, shortTitle, type ExpoEvent } from "./content";
+import { COPY, cityOf, eventDate, pad2, shortTitle, type ExpoEvent } from "./content";
 import { packWorld, tileMeta, type TileSpec } from "./layout";
 import { FieldEngine } from "./engine";
 import { TileBody, Word } from "./tiles";
@@ -283,6 +283,44 @@ export function ExpoPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sheetOpen, dropOpen, indexOpen]);
+
+  // SEO: describe each upcoming fair as a schema.org Event so Google can show it as an event result.
+  useEffect(() => {
+    if (!upcoming.length) return;
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.dataset.expoEvents = "";
+    script.textContent = JSON.stringify(
+      upcoming.map((e) => {
+        const city = cityOf(e);
+        return {
+          "@context": "https://schema.org",
+          "@type": "EducationEvent",
+          name: e.name,
+          description: e.description || `Meet international universities in person at ${e.name}.`,
+          startDate: e.date,
+          eventStatus: "https://schema.org/EventScheduled",
+          eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+          image: e.image_url ? [e.image_url] : undefined,
+          location: {
+            "@type": "Place",
+            name: e.venue || city?.name || "To be announced",
+            address: { "@type": "PostalAddress", addressLocality: city?.name, addressCountry: city?.country },
+          },
+          organizer: { "@type": "Organization", name: "Lekkside Education Fair", url: "https://www.lekksideexpo.com/" },
+          offers: {
+            "@type": "Offer",
+            price: "0",
+            priceCurrency: "USD",
+            availability: "https://schema.org/InStock",
+            url: "https://www.lekksideexpo.com/",
+          },
+        };
+      }),
+    );
+    document.head.appendChild(script);
+    return () => script.remove();
+  }, [upcoming]);
 
   // The field owns the whole window: no page scroll, dark browser chrome.
   useEffect(() => {
