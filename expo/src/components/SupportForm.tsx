@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { sendSupportMessage } from '../lib/support';
 import { Loader2, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -22,20 +22,8 @@ export function SupportForm() {
     setError(null);
 
     try {
-      // 1. Send the email via Edge Function
-      const { error: invokeError } = await supabase.functions.invoke('send-support-email', {
-        body: formData
-      });
+      await sendSupportMessage(formData);
 
-      if (invokeError) throw invokeError;
-
-      // 2. Persist to Database for Admin Inbox
-      const { error: dbError } = await supabase
-        .from('contact_messages')
-        .insert([{ ...formData, source: 'contact_form' }]);
-
-      if (dbError) throw dbError;
-      
       setSuccess(true);
       setFormData({ name: '', email: '', subject: '', message: '' });
       
