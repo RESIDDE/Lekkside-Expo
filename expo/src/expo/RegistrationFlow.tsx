@@ -330,10 +330,9 @@ export function RegistrationFlow({ event, onClose, onBack }: Props) {
     if (missing) return flagMissing(missing);
     setStepError("");
 
-    if (emailStatus !== "verified") {
-      if (emailStatus === "idle" || emailStatus === "error") void sendOtp();
-      return;
-    }
+    // Event registration no longer asks for an email code: register straight away.
+    // (The "Already registered?" sign-in still uses its own code; the server-side OTP
+    // functions are untouched.)
     await executeSubmission();
   };
 
@@ -1038,7 +1037,6 @@ export function RegistrationFlow({ event, onClose, onBack }: Props) {
                       </span>
                     )}
                   </div>
-                  <p className="rg-hint">We'll send a 6-digit code to confirm it's you.</p>
                   {otpError && <p className="rg-field-error">{otpError}</p>}
                 </div>
                 {extraFields.map(renderField)}
