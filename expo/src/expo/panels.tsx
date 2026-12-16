@@ -181,7 +181,8 @@ interface IndexProps {
   onRetry: () => void;
   onOpenEvent: (event: ExpoEvent, past: boolean, n: number, total: number) => void;
   onContact: () => void;
-  onPortal: () => void;
+  /** Omitted while student sign-up is hidden. */
+  onPortal?: () => void;
 }
 
 export function IndexView({
@@ -290,9 +291,11 @@ export function IndexView({
           <button type="button" className="xf-pill" onClick={onContact}>
             {COPY.labelContact} <span aria-hidden="true">↗</span>
           </button>
-          <button type="button" className="xf-pill xf-pill--signal" onClick={onPortal}>
-            {COPY.labelPortal} <span aria-hidden="true">↗</span>
-          </button>
+          {onPortal && (
+            <button type="button" className="xf-pill xf-pill--signal" onClick={onPortal}>
+              {COPY.labelPortal} <span aria-hidden="true">↗</span>
+            </button>
+          )}
         </div>
       </div>
     </section>

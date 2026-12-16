@@ -2,6 +2,10 @@ import type { Database } from "../../../lekkside-admin/src/integrations/supabase
 
 export type ExpoEvent = Database["public"]["Tables"]["events"]["Row"];
 
+// Student account sign-up on the landing page. While false, Register opens the list of
+// upcoming fairs, and the sign-up tile and Index button are hidden. Set to true to restore.
+export const STUDENT_SIGNUP_ENABLED: boolean = false;
+
 // Every visible string on the Expo field lives here, so copy edits never touch layout code.
 export const COPY = {
   wordAccent: "lekk",

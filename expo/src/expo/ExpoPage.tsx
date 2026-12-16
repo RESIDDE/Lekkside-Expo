@@ -4,7 +4,7 @@ import { publicSupabase, PUBLIC_FETCH_TIMEOUT_MS } from "../lib/supabase";
 import { PortalAuthModal } from "../components/PortalAuthModal";
 import { DropShell, EventsDropBody, type DropView } from "./drop";
 import { ContactDropBody } from "./contact";
-import { COPY, cityOf, eventDate, pad2, shortTitle, type ExpoEvent } from "./content";
+import { COPY, STUDENT_SIGNUP_ENABLED, cityOf, eventDate, pad2, shortTitle, type ExpoEvent } from "./content";
 import { packWorld, tileMeta, type TileSpec } from "./layout";
 import { FieldEngine } from "./engine";
 import { TileBody, Word } from "./tiles";
@@ -172,7 +172,7 @@ export function ExpoPage() {
       );
 
     // Weave the portal, countdown and regions tiles between the first fairs, near the hero.
-    const extras: TileSpec[] = [{ kind: "portal", id: "portal" }];
+    const extras: TileSpec[] = STUDENT_SIGNUP_ENABLED ? [{ kind: "portal", id: "portal" }] : [];
     if (nextEvent) extras.push({ kind: "countdown", id: "countdown", event: nextEvent });
     extras.push({ kind: "regions", id: "regions" });
     fairs.forEach((t, i) => {
@@ -443,7 +443,12 @@ export function ExpoPage() {
                 {COPY.navIndex}
               </button>
             </nav>
-            <button type="button" className="xf-pill xf-pill--signal" onClick={() => setPortalOpen(true)}>
+            <button
+              type="button"
+              className="xf-pill xf-pill--signal"
+              aria-expanded={STUDENT_SIGNUP_ENABLED ? undefined : dropOpen && dropView === "upcoming"}
+              onClick={() => (STUDENT_SIGNUP_ENABLED ? setPortalOpen(true) : toggleDrop("upcoming"))}
+            >
               <span className="xf-dot xf-dot--ink" />
               {COPY.navRegister}
             </button>
@@ -485,7 +490,7 @@ export function ExpoPage() {
           onRetry={retry}
           onOpenEvent={openEvent}
           onContact={() => openDrop("contact")}
-          onPortal={() => setPortalOpen(true)}
+          onPortal={STUDENT_SIGNUP_ENABLED ? () => setPortalOpen(true) : undefined}
         />
 
         <Sheet
